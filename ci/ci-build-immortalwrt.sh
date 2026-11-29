@@ -130,6 +130,21 @@ bash "$BUILDER" --stage="$STAGE" --workdir="$OWRT" 2>&1 \
 RC=${PIPESTATUS[0]}
 set -e
 if [ "$RC" -ne 0 ]; then
+	# 把真正的报错翻出来：并行 world 构建失败时只打印一句
+	# "ERROR: <dir> failed to build."，每个包的详细输出写在
+	# 源码树 logs/<dir>/compile.txt 里，job 日志上看不到——
+	# run #4 就是这么栽的：只知道 tools/liblzo 失败，
+	# 编译器到底报了什么错，日志和产物里全都没有。
+	# 失败的包单独用 -j1 V=s 重编一次，报错就会直接打在
+	# job 日志和 ags21-build.log 里，下次再失败就能直接定位。
+	# 只重编那一个包（依赖都已编好），几分钟，不会重编整个 world。
+	FAILED_DIR="$(grep -oE 'ERROR: [^ ]+ failed to build' "$LOG" | tail -1 | awk '{print $2}')"
+	if [ -n "$FAILED_DIR" ]; then
+		printf '::error::%s 编译失败，单独用 -j1 V=s 重编一次以显示真正报错：\n' "$FAILED_DIR"
+		(cd "$OWRT" && make -j1 V=s "$FAILED_DIR/compile" 2>&1 | tee -a "$LOG") || true
+	else
+		printf '::warning::没能在日志里找到 "ERROR: <dir> failed to build"，无法定位失败的包。\n'
+	fi
 	printf '::error::构建失败（exit %s）。完整日志见 artifact「ags21-build.log」，或看上方 # 分组里最后出错的那一段。\n' "$RC"
 	exit "$RC"
 fi

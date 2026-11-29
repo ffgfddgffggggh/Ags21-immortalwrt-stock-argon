@@ -85,8 +85,27 @@ log "准备源码树 ImmortalWrt $VERSION"
 if [ -d "$WORKDIR/.git" ]; then
 	echo "  已存在，跳过 clone：$WORKDIR"
 else
-	git clone --depth=1 --single-branch -b "$VERSION" \
-		"$REPO" "$WORKDIR"
+	# 目录已存在但没有 .git：通常是工作流先恢复了 dl 缓存
+	# （只建了 $WORKDIR/dl，没有源码树）。git clone 要求目标目录
+	# 为空，直接克隆会报 "already exists and is not an empty
+	# directory"（run #2 就是这么失败的）。先把 dl 缓存搬走，
+	# 克隆完再搬回来；其他内容一律删掉重拉。
+	# dl 不在 git 里（.gitignore），新克隆出来的树本来就没有 dl/，
+	# 所以搬回来不会冲突。
+	if [ -e "$WORKDIR" ]; then
+		if [ -d "$WORKDIR/dl" ]; then
+			mv "$WORKDIR/dl" "${WORKDIR}.dl-tmp"
+		fi
+		rm -rf "$WORKDIR"
+		git clone --depth=1 --single-branch -b "$VERSION" \
+			"$REPO" "$WORKDIR"
+		if [ -d "${WORKDIR}.dl-tmp" ]; then
+			mv "${WORKDIR}.dl-tmp" "$WORKDIR/dl"
+		fi
+	else
+		git clone --depth=1 --single-branch -b "$VERSION" \
+			"$REPO" "$WORKDIR"
+	fi
 fi
 cd "$WORKDIR"
 [ -f target/linux/mediatek/image/filogic.mk ] || die "源码树不完整，缺 filogic.mk"

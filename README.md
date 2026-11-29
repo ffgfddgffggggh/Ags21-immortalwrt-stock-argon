@@ -28,12 +28,13 @@ homeproxy / sing-box / OpenClash。**
   `make defconfig` 会默默把它丢掉 —— 那个符号的默认值被 LuCI 生成成
   `default LUCI_LANG_zh_Hans||(ALL&&m)`，必须写语言开关才行）
 - **LuCI 网页界面**，走 HTTPS（`luci-ssl` = uhttpd + px5g 自签证书）
-- 设备上带 apk 软件源（`CONFIG_FEED_*`），刷完还能 `apk add` 装东西；
-  源列表里带 kmods 仓库（`CONFIG_BUILDBOT=y` 的效果），内核模块
-  （kmod-tun、kmod-nft-tproxy、kmod-inet-diag 等）也能 `apk add`。
-  而且本版的构建配置以官方发布配置为底（见 `ci/config.seed` 里的
-  说明），内核 vermagic 和官方一致，官方源的 kmod 装得上
-  —— 自选配置的固件哈希对不上，kmod 会全部拒装（2026-11-29 实测）
+- 设备上带 apk 软件源（`CONFIG_FEED_*`），刷完还能 `apk add` 装东西
+  （普通软件包没问题；内核模块见下面 OpenClash 那条）
+- **OpenClash 要的三个内核模块直接编进了固件**（kmod-tun、
+  kmod-nft-tproxy、kmod-inet-diag）：本分支基于 #1 的配置，官方源的
+  kmod 和本机内核 vermagic 对不上、装不了，只能同一次构建编进来。
+  只加这三个，其他和 #1 完全一样（没有 BUILDBOT，也就没有值守式
+  系统升级那些发布版默认项）
 - **首页自带「温度」「CPU 使用率」两行**（ImmortalWrt 原生，靠 autocore）
 - **默认防火墙 firewall4**（LuCI 防火墙界面自带）
 
@@ -159,12 +160,13 @@ saveenv
 
 ## 6. 没做的事（待定）
 
-- **OpenClash 没装，但能自己装。** luci-app-openclash 0.48.002 就在
-  ImmortalWrt 的软件源里，它要的 kmod-tun / kmod-nft-tproxy /
-  kmod-inet-diag 也能从源里装：本版源列表带 kmods 仓库，而且内核
-  vermagic 和官方一致（构建配置以官方发布配置为底），装得上。
-  注意 ip-tiny 和 ip-full 冲突，装之前先换：
-  `apk del ip-tiny`，再 `apk add luci-app-openclash`（会自动带上 ip-full）。
+- **OpenClash 没装，但能自己装。** 它要的三个内核模块
+  （kmod-tun / kmod-nft-tproxy / kmod-inet-diag）已经编进本固件，
+  luci-app-openclash 本体从软件源装即可。注意 ip-tiny 和 ip-full
+  冲突，装之前先换：`apk del ip-tiny`，再
+  `apk add luci-app-openclash`（会自动带上 ip-full）。
+  其他内核模块仍然装不了（本机内核 vermagic 和官方不一致），
+  本分支只解决 OpenClash 这三个。
 - **没在真机上验证。** 这套材料只做了静态核对（脚本语法、DTS 编译、
   补丁锚点、包名存在性），**没有跑完整编译，也没有上机测试**。
   第一次刷之前，务必先跑 `--stage=dtb`，再跑完整编译，刷机时备好串口。

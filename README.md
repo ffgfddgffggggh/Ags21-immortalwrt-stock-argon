@@ -29,9 +29,11 @@ homeproxy / sing-box / OpenClash。**
   `default LUCI_LANG_zh_Hans||(ALL&&m)`，必须写语言开关才行）
 - **LuCI 网页界面**，走 HTTPS（`luci-ssl` = uhttpd + px5g 自签证书）
 - 设备上带 apk 软件源（`CONFIG_FEED_*`），刷完还能 `apk add` 装东西；
-  另开 `CONFIG_BUILDBOT=y`，源列表里带 kmods 仓库，内核模块
-  （kmod-tun、kmod-nft-tproxy、kmod-inet-diag 等）也能 `apk add`
-  —— 没这一行，OpenClash 装不上（2026-11-29 实测）
+  源列表里带 kmods 仓库（`CONFIG_BUILDBOT=y` 的效果），内核模块
+  （kmod-tun、kmod-nft-tproxy、kmod-inet-diag 等）也能 `apk add`。
+  而且本版的构建配置以官方发布配置为底（见 `ci/config.seed` 里的
+  说明），内核 vermagic 和官方一致，官方源的 kmod 装得上
+  —— 自选配置的固件哈希对不上，kmod 会全部拒装（2026-11-29 实测）
 - **首页自带「温度」「CPU 使用率」两行**（ImmortalWrt 原生，靠 autocore）
 - **默认防火墙 firewall4**（LuCI 防火墙界面自带）
 
@@ -159,7 +161,8 @@ saveenv
 
 - **OpenClash 没装，但能自己装。** luci-app-openclash 0.48.002 就在
   ImmortalWrt 的软件源里，它要的 kmod-tun / kmod-nft-tproxy /
-  kmod-inet-diag 也能从源里装（本版源列表带 kmods 仓库）。
+  kmod-inet-diag 也能从源里装：本版源列表带 kmods 仓库，而且内核
+  vermagic 和官方一致（构建配置以官方发布配置为底），装得上。
   注意 ip-tiny 和 ip-full 冲突，装之前先换：
   `apk del ip-tiny`，再 `apk add luci-app-openclash`（会自动带上 ip-full）。
 - **没在真机上验证。** 这套材料只做了静态核对（脚本语法、DTS 编译、

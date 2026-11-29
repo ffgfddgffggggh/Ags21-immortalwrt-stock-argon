@@ -312,6 +312,11 @@ REQUIRED_CONF=(
 	'CONFIG_FEED_routing=y'
 	'CONFIG_FEED_telephony=y'
 	'CONFIG_FEED_video=y'
+	# ---- kmods 仓库：让内核模块能 apk add ----
+	# 只有 CONFIG_BUILDBOT=y，构建系统才会在 distfeeds.list 里生成
+	# kmods 仓库那一行。没有它，kmod-tun / kmod-nft-tproxy /
+	# kmod-inet-diag 装不上，OpenClash 装不上（2026-11-29 实测）。
+	'CONFIG_BUILDBOT=y'
 	# ---- autocore：首页温度 / CPU 使用率的数据来源 ----
 	# ImmortalWrt 的 luci-mod-status 自带这两行，数据来自 autocore 的
 	# /sbin/tempinfo、/sbin/cpuinfo。没有 autocore，这两行会显示 '?'。

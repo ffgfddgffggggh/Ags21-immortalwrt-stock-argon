@@ -79,6 +79,16 @@ CONFIG_FEED_routing=y
 CONFIG_FEED_telephony=y
 CONFIG_FEED_video=y
 
+# --- kmods 仓库：让内核模块能 apk add ---
+# 官方 ImmortalWrt 镜像的软件源列表里有一行 kmods 仓库
+# （targets/.../kmods/<内核版本>-<vermagic>/packages.adb），
+# 只有开了 CONFIG_BUILDBOT 构建系统才会生成这一行。
+# 不开它，刷完机 apk 里根本没有 kmod-tun、kmod-nft-tproxy、
+# kmod-inet-diag 这些内核模块，OpenClash 装不上（2026-11-29 实测）。
+# 开它和官方 release 构建一致：本地临时签名密钥不进镜像，
+# 官方 key 由 openwrt-keyring 包提供，apk 验签不受影响。
+CONFIG_BUILDBOT=y
+
 # ============================================================================
 #  Keep the block below in sync with REQUIRED_CONF in
 #  build/build-ags21-immortalwrt.sh.

@@ -331,11 +331,19 @@ REQUIRED_CONF=(
 	'CONFIG_FEED_routing=y'
 	'CONFIG_FEED_telephony=y'
 	'CONFIG_FEED_video=y'
-	# ---- kmods 仓库：让内核模块能 apk add ----
-	# 只有 CONFIG_BUILDBOT=y，构建系统才会在 distfeeds.list 里生成
-	# kmods 仓库那一行。没有它，kmod-tun / kmod-nft-tproxy /
-	# kmod-inet-diag 装不上，OpenClash 装不上（2026-11-29 实测）。
+	# ---- 官方 kmod 能装：源里有货（BUILDBOT）+ 内核对得上（vermagic） ----
+	# 两件事缺一不可（2026-11-29 实测）：
+	# ① CONFIG_BUILDBOT=y：构建系统才会在 distfeeds.list 里生成 kmods
+	#    仓库那一行，apk 才找得到 kmod-* 包。
+	# ② 内核 vermagic 必须和官方 release 一致（v25.12.2 是 b5b7729...）。
+	#    vermagic 是内核配置的哈希；官方配置里有 CONFIG_ALL_KMODS=y 和
+	#    整组 CONFIG_KERNEL_* 开关，自选 seed 少一项哈希就变，官方 kmod
+	#    全部拒装。本版 seed 以官方 config.buildinfo 为底就是为了这个。
+	#    这里钉住 ALL_KMODS 和 BTF 一项作代表；编译后还会回读 .vermagic
+	#    做最终核对（见第 6.5 节）。
 	'CONFIG_BUILDBOT=y'
+	'CONFIG_ALL_KMODS=y'
+	'CONFIG_KERNEL_DEBUG_INFO_BTF=y'
 	# ---- autocore：首页温度 / CPU 使用率的数据来源 ----
 	# ImmortalWrt 的 luci-mod-status 自带这两行，数据来自 autocore 的
 	# /sbin/tempinfo、/sbin/cpuinfo。没有 autocore，这两行会显示 '?'。
@@ -467,6 +475,19 @@ START=$(date +%s)
 #      再传 PROFILE 会触发一次 defconfig 重写，反而可能把设备选择冲掉。
 make -j"$(nproc)" world
 echo "  耗时 $(( ($(date +%s) - START) / 60 )) 分钟"
+
+# ---------------------------------------------------------------- 6.5 vermagic 核对
+# 官方源里的 kmod 只认官方 release 的 vermagic（随版本变，v25.12.2 的
+# mediatek/filogic 是 b5b7729ffbba3ecdd83f339de8fadfb8）。本机内核的
+# vermagic 在内核 configure 阶段写进 build_dir/.../linux-*/.vermagic。
+# 对不上 = 刷完机官方 kmod 全部装不上（OpenClash 在 run #1 固件上就栽
+# 在这上面，2026-11-29 实测）。宁可在这里让构建失败，也别刷完才发现。
+EXPECTED_VERMAGIC="b5b7729ffbba3ecdd83f339de8fadfb8"
+VERMAGIC_FILE=$(find build_dir -name .vermagic -path '*linux-mediatek_filogic*' 2>/dev/null | head -1 || true)
+[ -n "$VERMAGIC_FILE" ] || die "找不到 .vermagic，无法核对内核 vermagic"
+ACTUAL_VERMAGIC=$(cat "$VERMAGIC_FILE")
+[ "$ACTUAL_VERMAGIC" = "$EXPECTED_VERMAGIC" ] || die "内核 vermagic 对不上：本机 $ACTUAL_VERMAGIC，官方 $EXPECTED_VERMAGIC。刷完机官方 kmod 会全部装不上。检查 ci/config.seed 里的官方配置块是否完整（CONFIG_ALL_KMODS / CONFIG_KERNEL_* 不能缺行）"
+echo "  [OK] 内核 vermagic 与官方一致：$ACTUAL_VERMAGIC"
 
 # ---------------------------------------------------------------- 7. 结果
 log "产物"

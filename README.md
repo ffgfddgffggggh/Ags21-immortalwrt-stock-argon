@@ -28,7 +28,10 @@ homeproxy / sing-box / OpenClash。**
   `make defconfig` 会默默把它丢掉 —— 那个符号的默认值被 LuCI 生成成
   `default LUCI_LANG_zh_Hans||(ALL&&m)`，必须写语言开关才行）
 - **LuCI 网页界面**，走 HTTPS（`luci-ssl` = uhttpd + px5g 自签证书）
-- 设备上带 apk 软件源（`CONFIG_FEED_*`），刷完还能 `apk add` 装东西
+- 设备上带 apk 软件源（`CONFIG_FEED_*`），刷完还能 `apk add` 装东西；
+  另开 `CONFIG_BUILDBOT=y`，源列表里带 kmods 仓库，内核模块
+  （kmod-tun、kmod-nft-tproxy、kmod-inet-diag 等）也能 `apk add`
+  —— 没这一行，OpenClash 装不上（2026-11-29 实测）
 - **首页自带「温度」「CPU 使用率」两行**（ImmortalWrt 原生，靠 autocore）
 - **默认防火墙 firewall4**（LuCI 防火墙界面自带）
 
@@ -154,9 +157,11 @@ saveenv
 
 ## 6. 没做的事（待定）
 
-- **OpenClash 没装。** ImmortalWrt 自家没有 OpenClash，要加得从第三方源
-  （比如 `OpenClash` 的 release 包或 `passwall`/`ssr-plus` 这类
-  ImmortalWrt 常见的代理包）另行接入，没在没实测的情况下往固件里塞。
+- **OpenClash 没装，但能自己装。** luci-app-openclash 0.48.002 就在
+  ImmortalWrt 的软件源里，它要的 kmod-tun / kmod-nft-tproxy /
+  kmod-inet-diag 也能从源里装（本版源列表带 kmods 仓库）。
+  注意 ip-tiny 和 ip-full 冲突，装之前先换：
+  `apk del ip-tiny`，再 `apk add luci-app-openclash`（会自动带上 ip-full）。
 - **没在真机上验证。** 这套材料只做了静态核对（脚本语法、DTS 编译、
   补丁锚点、包名存在性），**没有跑完整编译，也没有上机测试**。
   第一次刷之前，务必先跑 `--stage=dtb`，再跑完整编译，刷机时备好串口。
